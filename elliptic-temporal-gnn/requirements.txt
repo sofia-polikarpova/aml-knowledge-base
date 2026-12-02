@@ -1,0 +1,12 @@
+# Зафиксируй точные версии после первой успешной установки (pip freeze)
+torch
+torch-geometric
+numpy
+pandas
+scikit-learn
+xgboost
+matplotlib
+seaborn
+pyyaml
+pytest
+jupyter
