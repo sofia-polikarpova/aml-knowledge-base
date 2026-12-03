@@ -23,4 +23,4 @@ python scripts/run_experiment.py --config configs/gcn_static.yaml
 - `tests/` — проверки split и отсутствия утечки
 
 ## Статус
-Каркас. Модули пока пустые.
+Статус: реализованы данные (полный Elliptic, legacy-подвыборка, временной split), модели GCN/GAT/HAN, обучение, метрики, табличные baseline-ы, тесты. Не реализовано: EvolveGCN, per_timestep, error_analysis.

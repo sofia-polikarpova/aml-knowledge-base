@@ -1,0 +1,11 @@
+# Воспроизведение бакалаврской. Гиперпараметры взяты из ноутбука all_models.ipynb
+# (у моделей они РАЗНЫЕ, в отличие от описания протокола в тексте диплома).
+base: configs/base.yaml
+protocol: legacy_random_split
+sample_size: 3000          # 50000 -> фактически все размеченные узлы (46 564)
+scaler_fit: all            # как в бакалаврской; all = утечка нормировки
+models:
+  gcn: {lr: 0.005, weight_decay: 5.0e-4, epochs: 80, patience: 15, hidden: 64}
+  gat: {lr: 0.001, weight_decay: 5.0e-4, epochs: 80, patience: 15}
+  han: {lr: 0.005, weight_decay: 0.0,    epochs: 120, patience: 15}
+tabular: [rf, mlp]
