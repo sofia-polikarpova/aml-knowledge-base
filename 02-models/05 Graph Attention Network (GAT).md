@@ -50,5 +50,5 @@ https://arxiv.org/abs/1706.03762  — общее понятие attention, quer
 https://arxiv.org/abs/1903.07293  — attention в гетерогенных графах (основа для HAN).
 
 **Связанные заметки**
-[[EvolveGCN]]
+[[02-models/дополнительно/EvolveGCN]]
 [[Graph Neural Networks]]

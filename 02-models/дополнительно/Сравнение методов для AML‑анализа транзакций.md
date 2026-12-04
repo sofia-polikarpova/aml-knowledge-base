@@ -110,6 +110,6 @@
 [[Elliptic Data Set]]
 [[Anti-Money Laundering in Bitcoin using GCN (Weber et al., 2019)]]
 [[05 Graph Attention Network (GAT)]]
-[[EvolveGCN]]
+[[02-models/дополнительно/EvolveGCN]]
 [[DGFraud-T2]]
 [[SemiGNN]]

@@ -80,7 +80,7 @@ SemiGNN:
 **Связанные заметки**
 
 [[05 Graph Attention Network (GAT)]]
-[[EvolveGCN]]
+[[02-models/дополнительно/EvolveGCN]]
 [[Сравнение методов для AML‑анализа транзакций|AML_Methods_Comparison]]
 [[Elliptic Data Set]]
 [[DGFraud-T2]]

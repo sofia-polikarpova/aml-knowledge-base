@@ -69,5 +69,5 @@ GCN используется для учёта структурных завис
 **Связанные заметки**
 
 [[05 Graph Attention Network (GAT)]]
-[[EvolveGCN]]
+[[02-models/дополнительно/EvolveGCN]]
 [[DGFraud-T2]]
