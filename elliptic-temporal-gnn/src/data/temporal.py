@@ -34,3 +34,19 @@ def snapshot(raw: EllipticRaw, step: int):
     s, d = old2new[raw.edges[0]], old2new[raw.edges[1]]
     keep = (s >= 0) & (d >= 0)
     return nodes, np.vstack([s[keep], d[keep]])
+
+
+def build_temporal_dataset(raw: EllipticRaw, train_end: int = TRAIN_END, val_steps: int = 0,
+                           features: str = "all", scale: bool = True) -> dict:
+    """Единая точка входа для временной постановки.
+
+    features: 'all' (165) или 'local' (первые 93 признака без агрегированных, аналог LF у Weber).
+    Нормировка (если scale=True) обучается только на обучающих узлах.
+    val_steps=0 -> валидации нет (режим как у Weber: обучение на срезах 1..train_end)."""
+    X = raw.X[:, :93] if features == "local" else raw.X
+    tr, va, te = temporal_masks(raw.timesteps, raw.y, train_end, val_steps)
+    if scale:
+        sc = StandardScaler().fit(X[tr])
+        X = sc.transform(X).astype(np.float32)
+    return {"X": X, "y": raw.y, "timesteps": raw.timesteps,
+            "train": tr, "val": va, "test": te}
