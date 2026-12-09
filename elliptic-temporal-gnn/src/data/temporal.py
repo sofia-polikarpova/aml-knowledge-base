@@ -1,6 +1,7 @@
 """Временное разбиение и срезы Elliptic (для магистерской постановки)."""
 from __future__ import annotations
-
+import torch
+from torch_geometric.data import Data
 import numpy as np
 from sklearn.preprocessing import StandardScaler
 
@@ -49,4 +50,14 @@ def build_temporal_dataset(raw: EllipticRaw, train_end: int = TRAIN_END, val_ste
         sc = StandardScaler().fit(X[tr])
         X = sc.transform(X).astype(np.float32)
     return {"X": X, "y": raw.y, "timesteps": raw.timesteps,
-            "train": tr, "val": va, "test": te}
+            "train": tr, "val": va, "test": te
+
+def to_pyg_full(raw: EllipticRaw, d: dict, symmetrize: bool = True) -> Data:
+    """Весь граф Elliptic одним объектом PyG. Рёбра есть только внутри одного среза,
+    поэтому информация между обучающими и тестовыми срезами по рёбрам не течёт."""
+    ei = raw.edges
+    if symmetrize:
+        ei = np.concatenate([ei, ei[::-1]], axis=1)
+    y = np.where(raw.y == UNKNOWN, 0, raw.y)  # метка нужна только на размеченных узлах (по маске)
+    return Data(x=torch.tensor(d["X"]), edge_index=torch.tensor(ei, dtype=torch.long),
+                y=torch.tensor(y, dtype=torch.long))
