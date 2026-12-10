@@ -12,6 +12,7 @@ def compute_metrics(y_true, probs, threshold=0.5) -> dict:
         "recall": recall_score(y_true, pred, zero_division=0),
         "f1": f1_score(y_true, pred, zero_division=0),
         "threshold": float(threshold),
+        "f1_at_05": f1_score(y_true, (probs >= 0.5).astype(int), zero_division=0),
     }
     one_class = len(np.unique(y_true)) < 2
     out["pr_auc"] = np.nan if one_class else average_precision_score(y_true, probs)

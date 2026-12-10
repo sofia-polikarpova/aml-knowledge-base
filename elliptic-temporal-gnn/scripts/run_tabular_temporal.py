@@ -73,7 +73,7 @@ def main():
         step_tables.append(st)
 
     df = pd.DataFrame(rows)
-    print(df[["model", "precision", "recall", "f1", "pr_auc", "roc_auc", "threshold"]]
+    print(df[["model", "precision", "recall", "f1", "f1_at_05", "pr_auc", "roc_auc", "threshold"]]
           .round(3).to_string(index=False))
 
     out = Path(a.out)

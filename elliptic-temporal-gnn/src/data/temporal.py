@@ -1,8 +1,9 @@
 """Временное разбиение и срезы Elliptic (для магистерской постановки)."""
 from __future__ import annotations
+
+import numpy as np
 import torch
 from torch_geometric.data import Data
-import numpy as np
 from sklearn.preprocessing import StandardScaler
 
 from .elliptic import EllipticRaw, UNKNOWN
@@ -50,7 +51,8 @@ def build_temporal_dataset(raw: EllipticRaw, train_end: int = TRAIN_END, val_ste
         sc = StandardScaler().fit(X[tr])
         X = sc.transform(X).astype(np.float32)
     return {"X": X, "y": raw.y, "timesteps": raw.timesteps,
-            "train": tr, "val": va, "test": te
+            "train": tr, "val": va, "test": te}
+
 
 def to_pyg_full(raw: EllipticRaw, d: dict, symmetrize: bool = True) -> Data:
     """Весь граф Elliptic одним объектом PyG. Рёбра есть только внутри одного среза,
