@@ -32,6 +32,8 @@ def main():
     ap.add_argument("--weight-decay", type=float, default=5e-4)
     ap.add_argument("--epochs", type=int, default=200)
     ap.add_argument("--patience", type=int, default=20)
+    ap.add_argument("--class-weights", type=float, nargs=2, default=None,
+                    metavar=("LICIT", "ILLICIT"), help="например 0.3 0.7 как у Weber; по умолчанию balanced")
     ap.add_argument("--out", default="experiments")
     a = ap.parse_args()
 
@@ -49,7 +51,7 @@ def main():
         model, m = train_node_classifier(
             model, gnn_forward(data), data.y, tr, va, te,
             lr=a.lr, weight_decay=a.weight_decay, epochs=a.epochs,
-            patience=a.patience, verbose=False)
+            patience=a.patience, class_weights=a.class_weights, verbose=False)
         rows.append({"seed": seed, **m})
         model.eval()
         with torch.no_grad():

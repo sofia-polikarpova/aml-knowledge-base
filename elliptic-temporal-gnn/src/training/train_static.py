@@ -1,4 +1,4 @@
-"""Обучение статичных моделей на одном графе (бакалаврский протокол)."""
+"""Обучение статичных моделей на одном графе (бакалаврский протокол и его варианты)."""
 from __future__ import annotations
 
 from copy import deepcopy
@@ -19,16 +19,26 @@ def _probs(logits):
 
 def train_node_classifier(model, forward, y, train_mask, val_mask, test_mask,
                           lr=0.005, weight_decay=5e-4, epochs=80, patience=15,
-                          verbose=True):
-    """forward(model) -> логиты для ВСЕХ узлов. Выбор эпохи — по PR-AUC на валидации,
-    порог — по F1 на валидации, тест считается один раз."""
+                          class_weights=None, verbose=True):
+    """forward(model) -> логиты для ВСЕХ узлов.
+
+    Режим с валидацией (в val_mask есть узлы): эпоха выбирается по PR-AUC на валидации,
+    порог по F1 на валидации, тест считается один раз.
+    Режим без валидации (val_mask пустая, как у Weber): обучение ровно `epochs` эпох,
+    берётся последняя модель, порог фиксирован 0.5.
+
+    class_weights: None -> 'balanced' по обучающей выборке; иначе пара (вес licit, вес illicit)."""
     dev = next(model.parameters()).device
     y = y.to(dev)
     train_mask, val_mask, test_mask = (m.to(dev) for m in (train_mask, val_mask, test_mask))
-    w = balanced_class_weights(y[train_mask].cpu().numpy(), dev)
+    if class_weights is None:
+        w = balanced_class_weights(y[train_mask].cpu().numpy(), dev)
+    else:
+        w = torch.tensor(class_weights, dtype=torch.float32, device=dev)
     opt = torch.optim.Adam(model.parameters(), lr=lr, weight_decay=weight_decay)
 
-    y_val = y[val_mask].cpu().numpy()
+    use_val = int(val_mask.sum()) > 0
+    y_val = y[val_mask].cpu().numpy() if use_val else None
     best_state, best_score, best_val_probs, wait = deepcopy(model.state_dict()), -1.0, None, 0
     for epoch in range(epochs):
         model.train()
@@ -37,24 +47,31 @@ def train_node_classifier(model, forward, y, train_mask, val_mask, test_mask,
         loss.backward()
         opt.step()
 
-        model.eval()
-        with torch.no_grad():
-            vp = _probs(forward(model)[val_mask])
-        score = average_precision_score(y_val, vp)
-        if score > best_score:
-            best_score, best_state, best_val_probs, wait = score, deepcopy(model.state_dict()), vp.copy(), 0
-        else:
-            wait += 1
-        if verbose and (epoch + 1) % 10 == 0:
-            print(f"epoch {epoch+1:03d} loss={loss.item():.4f} val_pr_auc={score:.4f}")
-        if wait >= patience:
-            break
+        if use_val:
+            model.eval()
+            with torch.no_grad():
+                vp = _probs(forward(model)[val_mask])
+            score = average_precision_score(y_val, vp)
+            if score > best_score:
+                best_score, best_state, best_val_probs, wait = score, deepcopy(model.state_dict()), vp.copy(), 0
+            else:
+                wait += 1
+            if verbose and (epoch + 1) % 10 == 0:
+                print(f"epoch {epoch+1:03d} loss={loss.item():.4f} val_pr_auc={score:.4f}")
+            if wait >= patience:
+                break
+        elif verbose and (epoch + 1) % 100 == 0:
+            print(f"epoch {epoch+1:04d} loss={loss.item():.4f}")
 
-    model.load_state_dict(best_state)
+    if use_val:
+        model.load_state_dict(best_state)
     model.eval()
     with torch.no_grad():
         tp_ = _probs(forward(model)[test_mask])
-    thr, val_f1 = tune_threshold_f1(y_val, best_val_probs)
+    if use_val:
+        thr, val_f1 = tune_threshold_f1(y_val, best_val_probs)
+    else:
+        thr, val_f1, best_score = 0.5, float("nan"), float("nan")
     m = compute_metrics(y[test_mask].cpu().numpy(), tp_, thr)
     m.update(best_val_pr_auc=float(best_score), best_val_f1=float(val_f1))
     return model, m
