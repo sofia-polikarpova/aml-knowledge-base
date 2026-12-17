@@ -56,7 +56,7 @@ def main():
     print(f"узлов={data.num_nodes} рёбер={data.num_edges} | train={int(tr.sum())} "
           f"val={int(va.sum())} test={int(te.sum())}")
 
-    rows, step_tables = [], []
+    rows, step_tables, pred_tables = [], [], []
     for seed in a.seeds:
         set_seed(seed)
         model = GCN(data.num_node_features, a.hidden).to(dev)
@@ -73,6 +73,9 @@ def main():
         st = per_step_metrics(d["timesteps"][d["test"]], d["y"][d["test"]], pred[d["test"]])
         st.insert(0, "seed", seed)
         step_tables.append(st)
+        pred_tables.append(pd.DataFrame({
+            "model": f"gcn{a.tag}", "seed": seed, "step": d["timesteps"][d["test"]],
+            "y": d["y"][d["test"]], "prob": probs[d["test"]]}))
         print(f"seed {seed}: P={m['precision']:.3f} R={m['recall']:.3f} F1={m['f1']:.3f} "
               f"F1@0.5={m['f1_at_05']:.3f} PR-AUC={m['pr_auc']:.3f} thr={m['threshold']:.2f} "
               f"| время {time.time() - t0:.0f} с")
@@ -87,6 +90,7 @@ def main():
     out.mkdir(exist_ok=True)
     df.to_csv(out / f"gcn_temporal{a.tag}.csv", index=False)
     pd.concat(step_tables).to_csv(out / f"gcn_temporal{a.tag}_per_step.csv", index=False)
+    pd.concat(pred_tables).to_csv(out / f"preds_gcn{a.tag}.csv", index=False)
 
 
 if __name__ == "__main__":

@@ -60,7 +60,7 @@ def main():
           f"| illicit в train={int(y[d['train']].sum())}, в test={int(y[d['test']].sum())} "
           f"| признаков={X.shape[1]}")
 
-    rows, step_tables = [], []
+    rows, step_tables, pred_tables = [], [], []
     for name, clf in make_models(a.seed).items():
         clf.fit(X[d["train"]], y[d["train"]])
         thr = 0.5
@@ -71,6 +71,9 @@ def main():
         st = per_step_metrics(ts[d["test"]], y[d["test"]], (probs >= thr).astype(int))
         st.insert(0, "model", name)
         step_tables.append(st)
+        pred_tables.append(pd.DataFrame({
+            "model": f"{name}_{a.features}_v{a.val_steps}", "seed": a.seed,
+            "step": ts[d["test"]], "y": y[d["test"]], "prob": probs}))
 
     df = pd.DataFrame(rows)
     print(df[["model", "precision", "recall", "f1", "f1_at_05", "pr_auc", "roc_auc", "threshold"]]
@@ -81,7 +84,8 @@ def main():
     tag = f"tabular_{a.features}_val{a.val_steps}_seed{a.seed}"
     df.to_csv(out / f"{tag}.csv", index=False)
     pd.concat(step_tables).to_csv(out / f"{tag}_per_step.csv", index=False)
-    print(f"Сохранено: {out / (tag + '.csv')} и {tag}_per_step.csv")
+    pd.concat(pred_tables).to_csv(out / f"preds_{tag}.csv", index=False)
+    print(f"Сохранено: {out / (tag + '.csv')}, {tag}_per_step.csv и preds_{tag}.csv")
 
 
 if __name__ == "__main__":
